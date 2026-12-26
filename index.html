@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kindle 纸笔逻辑合集</title>
+<style>
+  /* 墨水屏专属样式：纯黑白+16级灰阶清晰区分、粗边框、零动画、自适应老Kindle竖屏 */
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+    color: #000000;
+    font-family: "Microsoft YaHei", "PingFang SC", "Heiti SC", sans-serif;
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  .app-wrap {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0.2em;
+  }
+
+  /* 顶部战绩状态栏 */
+  .status-bar {
+    width: 100%;
+    border: 3px solid #000000;
+    padding: 0.18em 0.1em;
+    margin-bottom: 0.18em;
+    font-size: 0.54em;
+    font-weight: bold;
+    background: #ffffff;
+    line-height: 1.25;
+  }
+  .status-item {
+    display: inline-block;
+    margin: 0 0.28em;
+  }
+
+  /* 顶部4栏主导航 */
+  .nav-bar {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0.1em 0;
+    margin: 0 0 0.2em 0;
+    table-layout: fixed;
+  }
+  .nav-bar td {
+    width: 25%;
+    padding: 0;
+  }
+  .nav-btn {
+    width: 100%;
+    padding: 0.34em 0.05em;
+    font-size: 0.68em;
+    font-weight: bold;
+    background: #ffffff;
+    color: #000000;
+    border: 4px solid #000000;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .nav-btn.active {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* 主内容面板 */
+  .panel {
+    display: none;
+    border: 4px solid #000000;
+    padding: 0.24em 0.18em;
+    background: #ffffff;
+  }
+  .panel.active {
+    display: block;
+  }
+
+  /* 通用工具栏与按钮 */
+  .toolbar {
+    margin-bottom: 0.18em;
+  }
+  .small-btn {
+    padding: 0.22em 0.42em;
+    font-size: 0.54em;
+    font-weight: bold;
+    background: #ffffff;
+    color: #000000;
+    border: 3px solid #000000;
+    margin: 0.06em 0.08em;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .small-btn.active {
+    background: #000000;
+    color: #ffffff;
+  }
+  .hud-line {
+    font-size: 0.54em;
+    font-weight: bold;
+    margin: 0.12em 0 0.16em 0;
+    min-height: 1.35em;
+    line-height: 1.3;
+  }
+
+  /* ====== 模块 1：数独 (Sudoku 9x9) ====== */
+  .sdk-table {
+    margin: 0.1em auto 0.22em auto;
+    border-collapse: collapse;
+    border: 4px solid #000000;
+  }
+  .sdk-cell {
+    border: 1px solid #000000;
+    text-align: center;
+    vertical-align: middle;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .sdk-cell.given {
+    background: #e6e6e6;
+    color: #000000;
+  }
+  .sdk-cell.sel {
+    background: #000000;
+    color: #ffffff;
+  }
+  .sdk-cell.err {
+    text-decoration: underline;
+    background: #cccccc;
+  }
+  .sdk-cell.sel.err {
+    background: #000000;
+    color: #ffffff;
+  }
+  .sdk-cell.b-right { border-right: 4px solid #000000; }
+  .sdk-cell.b-bottom { border-bottom: 4px solid #000000; }
+  .sdk-notes {
+    font-weight: normal;
+    line-height: 1.05;
+    word-break: break-all;
+    letter-spacing: 0.04em;
+  }
+  .sdk-pad {
+    width: 96%;
+    margin: 0.14em auto 0 auto;
+    border-collapse: separate;
+    border-spacing: 0.12em;
+    table-layout: fixed;
+  }
+  .sdk-key {
+    width: 100%;
+    padding: 0.26em 0;
+    font-size: 0.78em;
+    font-weight: bold;
+    background: #ffffff;
+    color: #000000;
+    border: 3px solid #000000;
+    cursor: pointer;
+    line-height: 1.1;
+  }
+  .sdk-key.active {
+    background: #000000;
+    color: #ffffff;
+  }
+  .sdk-key.fn-key {
+    font-size: 0.56em;
+    padding: 0.36em 0;
+  }
+
+  /* ====== 模块 2：数织 (Nonogram) ====== */
+  .nono-table {
+    margin: 0.14em auto 0.2em auto;
+    border-collapse: collapse;
+    border: 4px solid #000000;
+  }
+  .nono-corner {
+    background: #f0f0f0;
+    border-right: 3px solid #000000;
+    border-bottom: 3px solid #000000;
+    font-weight: bold;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .nono-col-clue {
+    border: 1px solid #000000;
+    border-bottom: 3px solid #000000;
+    background: #f2f2f2;
+    text-align: center;
+    vertical-align: bottom;
+    font-weight: bold;
+    line-height: 1.1;
+    padding: 2px 1px;
+  }
+  .nono-row-clue {
+    border: 1px solid #000000;
+    border-right: 3px solid #000000;
+    background: #f2f2f2;
+    text-align: right;
+    vertical-align: middle;
+    font-weight: bold;
+    line-height: 1.1;
+    padding: 1px 4px;
+    white-space: nowrap;
+  }
+  .nono-clue-done {
+    background: #ffffff;
+    color: #777777;
+  }
+  .nono-cell {
+    border: 1px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0;
+  }
+  .nono-cell.fill {
+    background: #000000;
+    color: #ffffff;
+  }
+  .nono-cell.mark {
+    background: #ffffff;
+    color: #000000;
+  }
+  .nono-b-right { border-right: 3px solid #000000; }
+  .nono-b-bottom { border-bottom: 3px solid #000000; }
+
+  .mode-bar {
+    width: 92%;
+    margin: 0.16em auto 0 auto;
+    border-collapse: separate;
+    border-spacing: 0.18em 0;
+    table-layout: fixed;
+  }
+  .mode-big-btn {
+    width: 100%;
+    padding: 0.34em 0.1em;
+    font-size: 0.64em;
+    font-weight: bold;
+    background: #ffffff;
+    color: #000000;
+    border: 4px solid #000000;
+    cursor: pointer;
+  }
+  .mode-big-btn.active {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* ====== 模块 3：扫雷 (Minesweeper) ====== */
+  .mine-table {
+    margin: 0.14em auto 0.22em auto;
+    border-collapse: collapse;
+    border: 4px solid #000000;
+  }
+  .mine-cell {
+    border: 2px solid #000000;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0;
+  }
+  .mine-cell.closed {
+    background: #d8d8d8;
+    color: #000000;
+  }
+  .mine-cell.open {
+    background: #ffffff;
+    color: #000000;
+  }
+  .mine-cell.flag {
+    background: #d8d8d8;
+    color: #000000;
+  }
+  .mine-cell.boom {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* ====== 模块 4：2048 ====== */
+  .g2048-table {
+    margin: 0.14em auto 0.24em auto;
+    border-collapse: separate;
+    border-spacing: 0.16em;
+    background: #000000;
+    border: 4px solid #000000;
+  }
+  .g2048-cell {
+    background: #ffffff;
+    color: #000000;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+    border: 2px solid #000000;
+    padding: 0;
+  }
+  .g2048-cell.v0 { background: #f2f2f2; color: #f2f2f2; }
+  .g2048-cell.v-low { background: #ffffff; color: #000000; }
+  .g2048-cell.v-mid { background: #dddddd; color: #000000; }
+  .g2048-cell.v-high { background: #bbbbbb; color: #000000; border: 4px solid #000000; }
+  .g2048-cell.v-top { background: #000000; color: #ffffff; border: 4px solid #ffffff; }
+
+  .dpad-table {
+    width: 86%;
+    margin: 0.14em auto 0 auto;
+    border-collapse: separate;
+    border-spacing: 0.18em;
+    table-layout: fixed;
+  }
+  .dpad-btn {
+    width: 100%;
+    font-size: 1.2em;
+    font-weight: bold;
+    background: #ffffff;
+    color: #000000;
+    border: 4px solid #000000;
+    cursor: pointer;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+<div id="app-wrap" class="app-wrap">
+
+  <!-- 顶部全局战绩栏 -->
+  <div id="status-bar" class="status-bar">
+    <span class="status-item">数独:<span id="st-sdk">0</span></span>
+    <span class="status-item">数织:<span id="st-nono">0</span></span>
+    <span class="status-item">扫雷:<span id="st-mine">0</span></span>
+    <span class="status-item">2048最高:<span id="st-2048">0</span></span>
+  </div>
+
+  <!-- 顶部4栏导航 -->
+  <table id="nav-bar" class="nav-bar">
+    <tr>
+      <td><button id="tab-sdk" class="nav-btn active" data-act="tab" data-arg="sdk">数独</button></td>
+      <td><button id="tab-nono" class="nav-btn" data-act="tab" data-arg="nono">数织</button></td>
+      <td><button id="tab-mine" class="nav-btn" data-act="tab" data-arg="mine">扫雷</button></td>
+      <td><button id="tab-g2048" class="nav-btn" data-act="tab" data-arg="g2048">2048</button></td>
+    </tr>
+  </table>
+
+  <!-- ==================== 模块 1：数独 ==================== -->
+  <div id="panel-sdk" class="panel active">
+    <div class="toolbar">
+      <button id="sdk-easy" class="small-btn active" data-act="sdkNew" data-arg="easy">简单</button>
+      <button id="sdk-med" class="small-btn" data-act="sdkNew" data-arg="med">中等</button>
+      <button id="sdk-hard" class="small-btn" data-act="sdkNew" data-arg="hard">困难</button>
+      <button class="small-btn" data-act="sdkCheck">检查</button>
+      <button class="small-btn" data-act="sdkHint">提示</button>
+    </div>
+    <div id="sdk-hud" class="hud-line">点选空格后按下方数字填入；灰格为题目固定数字</div>
+    <div id="sdk-board"></div>
+
+    <table class="sdk-pad">
+      <tr>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="1">1</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="2">2</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="3">3</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="4">4</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="5">5</button></td>
+      </tr>
+      <tr>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="6">6</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="7">7</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="8">8</button></td>
+        <td><button class="sdk-key" data-act="sdkNum" data-arg="9">9</button></td>
+        <td><button class="sdk-key fn-key" data-act="sdkClear">擦除</button></td>
+      </tr>
+      <tr>
+        <td colspan="2"><button id="sdk-note-btn" class="sdk-key fn-key" data-act="sdkNote">铅笔笔记：关</button></td>
+        <td colspan="2"><button class="sdk-key fn-key" data-act="sdkUndo">撤销一步</button></td>
+        <td><button class="sdk-key fn-key" data-act="sdkRestart">重填</button></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ==================== 模块 2：数织 (Nonogram) ==================== -->
+  <div id="panel-nono" class="panel">
+    <div class="toolbar">
+      <button id="nono-5" class="small-btn active" data-act="nonoSize" data-arg="5">5×5 入门</button>
+      <button id="nono-10" class="small-btn" data-act="nonoSize" data-arg="10">10×10 进阶</button>
+      <button class="small-btn" data-act="nonoNext">下一关</button>
+      <button class="small-btn" data-act="nonoRand">随机题</button>
+      <button class="small-btn" data-act="nonoReset">清空</button>
+    </div>
+    <div id="nono-hud" class="hud-line">根据行列数字提示，涂黑对应连续方格还原图案</div>
+    <div id="nono-board"></div>
+
+    <table class="mode-bar">
+      <tr>
+        <td><button id="nono-mode-fill" class="mode-big-btn active" data-act="nonoMode" data-arg="1">■ 涂黑模式</button></td>
+        <td><button id="nono-mode-mark" class="mode-big-btn" data-act="nonoMode" data-arg="2">× 标记空白</button></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ==================== 模块 3：扫雷 (Minesweeper) ==================== -->
+  <div id="panel-mine" class="panel">
+    <div class="toolbar">
+      <button id="mine-8" class="small-btn active" data-act="mineNew" data-arg="8">8×8 (10雷)</button>
+      <button id="mine-10" class="small-btn" data-act="mineNew" data-arg="10">10×10 (16雷)</button>
+      <button class="small-btn" data-act="mineReset">重开本档</button>
+    </div>
+    <div id="mine-hud" class="hud-line">剩余地雷：10 ｜ 首击必安全；点已开数字可自动扫周围</div>
+    <div id="mine-board"></div>
+
+    <table class="mode-bar">
+      <tr>
+        <td><button id="mine-mode-dig" class="mode-big-btn active" data-act="mineMode" data-arg="dig">⛏ 挖开模式</button></td>
+        <td><button id="mine-mode-flag" class="mode-big-btn" data-act="mineMode" data-arg="flag">⚑ 插旗标雷</button></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ==================== 模块 4：2048 ==================== -->
+  <div id="panel-g2048" class="panel">
+    <div class="toolbar">
+      <button class="small-btn" data-act="g2048New">新局</button>
+      <button class="small-btn" data-act="g2048Undo">撤销一步</button>
+    </div>
+    <div id="g2048-hud" class="hud-line">当前分数：0 ｜ 历史最高：0</div>
+    <div id="g2048-board"></div>
+
+    <table class="dpad-table">
+      <tr>
+        <td></td>
+        <td><button id="g2048-u" class="dpad-btn" data-act="g2048Move" data-arg="up">▲</button></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td><button id="g2048-l" class="dpad-btn" data-act="g2048Move" data-arg="left">◀</button></td>
+        <td><button id="g2048-d" class="dpad-btn" data-act="g2048Move" data-arg="down">▼</button></td>
+        <td><button id="g2048-r" class="dpad-btn" data-act="g2048Move" data-arg="right">▶</button></td>
+      </tr>
+    </table>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  // ==========================================
+  // 0. DOM 缓存 & 工具函数（纯 ES5，防多余重绘）
+  // ==========================================
+  function $(id) { return document.getElementById(id); }
+
+  var DOM = {
+    wrap: $('app-wrap'),
+    statusBar: $('status-bar'),
+    navBar: $('nav-bar'),
+    stSdk: $('st-sdk'),
+    stNono: $('st-nono'),
+    stMine: $('st-mine'),
+    st2048: $('st-2048'),
+
+    tabs: { sdk: $('tab-sdk'), nono: $('tab-nono'), mine: $('tab-mine'), g2048: $('tab-g2048') },
+    panels: { sdk: $('panel-sdk'), nono: $('panel-nono'), mine: $('panel-mine'), g2048: $('panel-g2048') },
+
+    sdkEasy: $('sdk-easy'), sdkMed: $('sdk-med'), sdkHard: $('sdk-hard'),
+    sdkHud: $('sdk-hud'), sdkBoard: $('sdk-board'), sdkNoteBtn: $('sdk-note-btn'),
+
+    nono5: $('nono-5'), nono10: $('nono-10'),
+    nonoHud: $('nono-hud'), nonoBoard: $('nono-board'),
+    nonoModeFill: $('nono-mode-fill'), nonoModeMark: $('nono-mode-mark'),
+
+    mine8: $('mine-8'), mine10: $('mine-10'),
+    mineHud: $('mine-hud'), mineBoard: $('mine-board'),
+    mineModeDig: $('mine-mode-dig'), mineModeFlag: $('mine-mode-flag'),
+
+    g2048Hud: $('g2048-hud'), g2048Board: $('g2048-board'),
+    g2048Dpad: [$('g2048-u'), $('g2048-l'), $('g2048-d'), $('g2048-r')]
+  };
+
+  function setText(el, val) {
+    var s = '' + val;
+    if (el._t !== s) {
+      el._t = s;
+      el.textContent = s;
+    }
+  }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
+  }
+
+  function lsGet(key) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function lsSet(key, obj) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(obj));
+    } catch (e) {}
+  }
+
+  // ==========================================
+  // 1. 竖屏自适应布局 & 全局统计
+  // ==========================================
+  var STATS_KEY = 'kindle_play_v1_stats';
+  var stats = { sdk: 0, nono: 0, mine: 0, best2048: 0 };
+
+  function loadStats() {
+    var d = lsGet(STATS_KEY);
+    if (d) {
+      stats.sdk = d.sdk || 0;
+      stats.nono = d.nono || 0;
+      stats.mine = d.mine || 0;
+      stats.best2048 = d.best2048 || 0;
+    }
+    updateStatsUI();
+  }
+
+  function saveStats() {
+    lsSet(STATS_KEY, stats);
+    updateStatsUI();
+  }
+
+  function updateStatsUI() {
+    setText(DOM.stSdk, stats.sdk);
+    setText(DOM.stNono, stats.nono);
+    setText(DOM.stMine, stats.mine);
+    setText(DOM.st2048, stats.best2048);
+  }
+
+  var layout = { appW: 758, panelH: 820, unit: 32, dpadH: 84 };
+  var inited = { sdk: false, nono: false, mine: false, g2048: false };
+  var activeTab = 'sdk';
+
+  function computeLayout() {
+    var rawW = window.innerWidth || document.documentElement.clientWidth || 758;
+    var rawH = window.innerHeight || document.documentElement.clientHeight || 980;
+    var appW = (rawW > rawH * 1.05) ? Math.min(rawW, Math.round(rawH * 0.78)) : rawW;
+    var unit = Math.max(15, Math.floor(Math.min(appW / 21, rawH / 28)));
+
+    DOM.wrap.style.width = appW + 'px';
+    document.body.style.fontSize = unit + 'px';
+
+    var headerH = (DOM.statusBar.offsetHeight || Math.round(unit * 1.25)) +
+                  (DOM.navBar.offsetHeight || Math.round(unit * 1.8)) +
+                  Math.round(unit * 0.85);
+    var panelH = Math.max(360, rawH - headerH);
+    var innerW = Math.max(240, appW - Math.round(unit * 0.9));
+
+    layout.appW = innerW;
+    layout.panelH = panelH;
+    layout.unit = unit;
+    layout.dpadH = Math.max(46, Math.floor(panelH * 0.115));
+
+    var keys = ['sdk', 'nono', 'mine', 'g2048'];
+    for (var i = 0; i < keys.length; i++) {
+      DOM.panels[keys[i]].style.minHeight = panelH + 'px';
+    }
+    for (var d = 0; d < DOM.g2048Dpad.length; d++) {
+      DOM.g2048Dpad[d].style.height = layout.dpadH + 'px';
+    }
+  }
+
+  function switchTab(name) {
+    if (activeTab === name && inited[name]) return;
+    activeTab = name;
+    var keys = ['sdk', 'nono', 'mine', 'g2048'];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var on = (k === name);
+      DOM.tabs[k].className = on ? 'nav-btn active' : 'nav-btn';
+      DOM.panels[k].className = on ? 'panel active' : 'panel';
+    }
+    if (name === 'sdk' && !inited.sdk) { inited.sdk = true; initSudoku(); }
+    else if (name === 'nono' && !inited.nono) { inited.nono = true; initNonogram(); }
+    else if (name === 'mine' && !inited.mine) { inited.mine = true; initMines(); }
+    else if (name === 'g2048' && !inited.g2048) { inited.g2048 = true; init2048(); }
+  }
+
+  // ==========================================
+  // 2. 模块一：数独（9×9 唯一解生成 + 笔记 + 撤销 + 自动存档）
+  // ==========================================
+  var SDK_KEY = 'kindle_play_v1_sdk';
+  var sdk = {
+    diff: 'easy',
+    sol: [],      // 81 ints (1..9)
+    given: [],    // 81 ints (0 or 1..9)
+    board: [],    // 81 ints (0 or 1..9)
+    notes: [],    // 81 bitmasks (bits 1..9)
+    sel: -1,
+    noteMode: false,
+    won: false,
+    history: [],  // undo stack
+    errMap: [],   // 81 booleans
+    cells: []     // 81 cached <td>
+  };
+
+  function generateSolvedSudoku() {
+    var digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    var rowOrder = [];
+    var colOrder = [];
+    var bands = shuffle([0, 1, 2]);
+    var stacks = shuffle([0, 1, 2]);
+    var i, b, sub;
+    for (i = 0; i < 3; i++) {
+      b = bands[i] * 3;
+      sub = shuffle([0, 1, 2]);
+      rowOrder.push(b + sub[0], b + sub[1], b + sub[2]);
+    }
+    for (i = 0; i < 3; i++) {
+      b = stacks[i] * 3;
+      sub = shuffle([0, 1, 2]);
+      colOrder.push(b + sub[0], b + sub[1], b + sub[2]);
+    }
+    var transpose = Math.random() < 0.5;
+    var sol = [];
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var rr = transpose ? colOrder[c] : rowOrder[r];
+        var cc = transpose ? rowOrder[r] : colOrder[c];
+        var v = ((rr * 3 + Math.floor(rr / 3) + cc) % 9);
+        sol.push(digits[v]);
+      }
+    }
+    return sol;
+  }
+
+  // 快速 MRV 唯一解校验器（最多搜到 2 个解即停）
+  function countSudokuSolutions(grid, limit) {
+    var rowMask = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var colMask = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var boxMask = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var empties = [];
+    var i, r, c, b, v;
+
+    for (i = 0; i < 81; i++) {
+      v = grid[i];
+      if (v > 0) {
+        r = Math.floor(i / 9);
+        c = i % 9;
+        b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+        var bit = 1 << v;
+        if ((rowMask[r] & bit) || (colMask[c] & bit) || (boxMask[b] & bit)) return 0;
+        rowMask[r] |= bit;
+        colMask[c] |= bit;
+        boxMask[b] |= bit;
+      } else {
+        empties.push(i);
+      }
+    }
+
+    var count = 0;
+    var steps = 0;
+    var MAX_STEPS = 2500;
+
+    function bitCount(m) {
+      var n = 0;
+      while (m) { m &= (m - 1); n++; }
+      return n;
+    }
+
+    function dfs(rem) {
+      if (count >= limit || steps > MAX_STEPS) return;
+      if (rem === 0) { count++; return; }
+      steps++;
+
+      // 选候选数最少的空格 (MRV)
+      var bestIdx = -1;
+      var bestMask = 0;
+      var bestCnt = 10;
+      for (var k = 0; k < empties.length; k++) {
+        var pos = empties[k];
+        if (pos < 0) continue;
+        var rr = Math.floor(pos / 9);
+        var cc = pos % 9;
+        var bb = Math.floor(rr / 3) * 3 + Math.floor(cc / 3);
+        var avail = 0x3FE & ~(rowMask[rr] | colMask[cc] | boxMask[bb]);
+        var cnt = bitCount(avail);
+        if (cnt === 0) return;
+        if (cnt < bestCnt) {
+          bestCnt = cnt;
+          bestIdx = k;
+          bestMask = avail;
+          if (cnt === 1) break;
+        }
+      }
+
+      var cell = empties[bestIdx];
+      var cr = Math.floor(cell / 9);
+      var cc2 = cell % 9;
+      var cb = Math.floor(cr / 3) * 3 + Math.floor(cc2 / 3);
+      empties[bestIdx] = -1;
+
+      for (var d = 1; d <= 9; d++) {
+        var bt = 1 << d;
+        if (bestMask & bt) {
+          rowMask[cr] |= bt;
+          colMask[cc2] |= bt;
+          boxMask[cb] |= bt;
+          dfs(rem - 1);
+          rowMask[cr] ^= bt;
+          colMask[cc2] ^= bt;
+          boxMask[cb] ^= bt;
+          if (count >= limit || steps > MAX_STEPS) break;
+        }
+      }
+      empties[bestIdx] = cell;
+    }
+
+    dfs(empties.length);
+    return (steps > MAX_STEPS) ? 2 : count;
+  }
+
+  function newSudoku(diff) {
+    sdk.diff = diff || 'easy';
+    updateSdkDiffBtns();
+
+    var sol = generateSolvedSudoku();
+    var puzzle = sol.slice(0);
+    var targetHoles = (sdk.diff === 'easy') ? 36 : (sdk.diff === 'med' ? 45 : 53);
+
+    var order = [];
+    for (var i = 0; i < 81; i++) order.push(i);
+    shuffle(order);
+
+    var holes = 0;
+    for (var k = 0; k < 81 && holes < targetHoles; k++) {
+      var idx = order[k];
+      var backup = puzzle[idx];
+      puzzle[idx] = 0;
+      if (countSudokuSolutions(puzzle, 2) === 1) {
+        holes++;
+      } else {
+        puzzle[idx] = backup;
+      }
+    }
+
+    sdk.sol = sol;
+    sdk.given = puzzle.slice(0);
+    sdk.board = puzzle.slice(0);
+    sdk.notes = [];
+    sdk.errMap = [];
+    for (var j = 0; j < 81; j++) {
+      sdk.notes.push(0);
+      sdk.errMap.push(false);
+    }
+    sdk.sel = -1;
+    sdk.won = false;
+    sdk.history = [];
+    saveSdk();
+    buildSudokuDOM();
+    setText(DOM.sdkHud, '新题已生成（' + holes + '空）｜点空格后按下方数字填入');
+  }
+
+  function updateSdkDiffBtns() {
+    DOM.sdkEasy.className = (sdk.diff === 'easy') ? 'small-btn active' : 'small-btn';
+    DOM.sdkMed.className = (sdk.diff === 'med') ? 'small-btn active' : 'small-btn';
+    DOM.sdkHard.className = (sdk.diff === 'hard') ? 'small-btn active' : 'small-btn';
+  }
+
+  function saveSdk() {
+    lsSet(SDK_KEY, {
+      diff: sdk.diff,
+      sol: sdk.sol,
+      given: sdk.given,
+      board: sdk.board,
+      notes: sdk.notes,
+      won: sdk.won
+    });
+  }
+
+  function initSudoku() {
+    var saved = lsGet(SDK_KEY);
+    if (saved && saved.sol && saved.sol.length === 81 && !saved.won) {
+      sdk.diff = saved.diff || 'easy';
+      sdk.sol = saved.sol;
+      sdk.given = saved.given;
+      sdk.board = saved.board;
+      sdk.notes = saved.notes || [];
+      sdk.errMap = [];
+      for (var i = 0; i < 81; i++) {
+        if (typeof sdk.notes[i] !== 'number') sdk.notes[i] = 0;
+        sdk.errMap.push(false);
+      }
+      sdk.sel = -1;
+      sdk.won = false;
+      sdk.history = [];
+      updateSdkDiffBtns();
+      buildSudokuDOM();
+      setText(DOM.sdkHud, '已恢复上次未完成的数独进度，继续挑战吧！');
+    } else {
+      newSudoku('easy');
+    }
+  }
+
+  function formatNotes(mask) {
+    var s = '';
+    for (var d = 1; d <= 9; d++) {
+      if (mask & (1 << d)) s += d;
+    }
+    return s;
+  }
+
+  function paintSdkCell(idx) {
+    var td = sdk.cells[idx];
+    if (!td) return;
+    var r = Math.floor(idx / 9);
+    var c = idx % 9;
+    var cls = 'sdk-cell';
+    if (c === 2 || c === 5) cls += ' b-right';
+    if (r === 2 || r === 5) cls += ' b-bottom';
+    if (sdk.given[idx] > 0) cls += ' given';
+    if (sdk.errMap[idx]) cls += ' err';
+    if (sdk.sel === idx) cls += ' sel';
+
+    if (td.className !== cls) td.className = cls;
+
+    var val = sdk.board[idx];
+    if (val > 0) {
+      if (td._mode !== 'v' || td._val !== val) {
+        td._mode = 'v';
+        td._val = val;
+        td.style.fontSize = sdk.valFont + 'px';
+        td.textContent = '' + val;
+      }
+    } else if (sdk.notes[idx] > 0) {
+      var nStr = formatNotes(sdk.notes[idx]);
+      if (td._mode !== 'n' || td._val !== nStr) {
+        td._mode = 'n';
+        td._val = nStr;
+        td.style.fontSize = sdk.noteFont + 'px';
+        td.innerHTML = '<div class="sdk-notes">' + nStr + '</div>';
+      }
+    } else {
+      if (td._mode !== 'e') {
+        td._mode = 'e';
+        td._val = '';
+        td.textContent = '';
+      }
+    }
+  }
+
+  function buildSudokuDOM() {
+    var boardMax = Math.floor(Math.min(layout.appW * 0.94, layout.panelH * 0.54));
+    var cellPx = Math.max(26, Math.floor(boardMax / 9));
+    sdk.valFont = Math.max(15, Math.floor(cellPx * 0.56));
+    sdk.noteFont = Math.max(9, Math.floor(cellPx * 0.25));
+
+    var table = document.createElement('table');
+    table.className = 'sdk-table';
+    sdk.cells = [];
+
+    for (var r = 0; r < 9; r++) {
+      var tr = document.createElement('tr');
+      for (var c = 0; c < 9; c++) {
+        var idx = r * 9 + c;
+        var td = document.createElement('td');
+        td.style.width = cellPx + 'px';
+        td.style.height = cellPx + 'px';
+        td.setAttribute('data-act', 'sdkSel');
+        td.setAttribute('data-arg', '' + idx);
+        sdk.cells.push(td);
+        paintSdkCell(idx);
+        tr.appendChild(td);
+      }
+      table.appendChild(tr);
+    }
+    DOM.sdkBoard.innerHTML = '';
+    DOM.sdkBoard.appendChild(table);
+  }
+
+  function selectSdkCell(idx) {
+    var old = sdk.sel;
+    sdk.sel = idx;
+    if (old >= 0) paintSdkCell(old);
+    paintSdkCell(idx);
+  }
+
+  function pushSdkUndo(idx) {
+    sdk.history.push({ idx: idx, val: sdk.board[idx], note: sdk.notes[idx] });
+    if (sdk.history.length > 60) sdk.history.shift();
+  }
+
+  function inputSdkNumber(num) {
+    if (sdk.won || sdk.sel < 0) return;
+    var idx = sdk.sel;
+    if (sdk.given[idx] > 0) {
+      setText(DOM.sdkHud, '灰底是题目固定数字，请点选白色空格填入');
+      return;
+    }
+
+    pushSdkUndo(idx);
+    sdk.errMap[idx] = false;
+
+    if (sdk.noteMode) {
+      if (sdk.board[idx] > 0) sdk.board[idx] = 0;
+      sdk.notes[idx] ^= (1 << num);
+    } else {
+      sdk.board[idx] = (sdk.board[idx] === num) ? 0 : num;
+      sdk.notes[idx] = 0;
+    }
+    paintSdkCell(idx);
+    saveSdk();
+    checkSdkComplete();
+  }
+
+  function clearSdkCell() {
+    if (sdk.won || sdk.sel < 0) return;
+    var idx = sdk.sel;
+    if (sdk.given[idx] > 0) return;
+    if (sdk.board[idx] === 0 && sdk.notes[idx] === 0) return;
+    pushSdkUndo(idx);
+    sdk.board[idx] = 0;
+    sdk.notes[idx] = 0;
+    sdk.errMap[idx] = false;
+    paintSdkCell(idx);
+    saveSdk();
+  }
+
+  function undoSdk() {
+    if (sdk.won || sdk.history.length === 0) return;
+    var h = sdk.history.pop();
+    sdk.board[h.idx] = h.val;
+    sdk.notes[h.idx] = h.note;
+    sdk.errMap[h.idx] = false;
+    selectSdkCell(h.idx);
+    saveSdk();
+  }
+
+  function toggleSdkNote() {
+    sdk.noteMode = !sdk.noteMode;
+    DOM.sdkNoteBtn.className = sdk.noteMode ? 'sdk-key fn-key active' : 'sdk-key fn-key';
+    setText(DOM.sdkNoteBtn, sdk.noteMode ? '铅笔笔记：开' : '铅笔笔记：关');
+  }
+
+  function checkSdkErrors() {
+    if (sdk.won) return;
+    var wrong = 0;
+    for (var i = 0; i < 81; i++) {
+      var isErr = (sdk.given[i] === 0 && sdk.board[i] > 0 && sdk.board[i] !== sdk.sol[i]);
+      if (isErr) wrong++;
+      if (sdk.errMap[i] !== isErr) {
+        sdk.errMap[i] = isErr;
+        paintSdkCell(i);
+      }
+    }
+    if (wrong === 0) {
+      setText(DOM.sdkHud, '✓ 目前已填数字全部正确，继续加油！');
+    } else {
+      setText(DOM.sdkHud, '发现 ' + wrong + ' 处冲突（已用下划线标出）');
+    }
+  }
+
+  function hintSdk() {
+    if (sdk.won) return;
+    var target = -1;
+    if (sdk.sel >= 0 && sdk.given[sdk.sel] === 0 && sdk.board[sdk.sel] !== sdk.sol[sdk.sel]) {
+      target = sdk.sel;
+    } else {
+      var cands = [];
+      for (var i = 0; i < 81; i++) {
+        if (sdk.board[i] !== sdk.sol[i]) cands.push(i);
+      }
+      if (cands.length > 0) target = cands[Math.floor(Math.random() * cands.length)];
+    }
+    if (target < 0) return;
+    pushSdkUndo(target);
+    sdk.board[target] = sdk.sol[target];
+    sdk.notes[target] = 0;
+    sdk.errMap[target] = false;
+    selectSdkCell(target);
+    saveSdk();
+    setText(DOM.sdkHud, '已提示填入第 ' + (Math.floor(target / 9) + 1) + ' 行第 ' + ((target % 9) + 1) + ' 列');
+    checkSdkComplete();
+  }
+
+  function restartSdk() {
+    for (var i = 0; i < 81; i++) {
+      sdk.board[i] = sdk.given[i];
+      sdk.notes[i] = 0;
+      sdk.errMap[i] = false;
+    }
+    sdk.won = false;
+    sdk.history = [];
+    saveSdk();
+    for (var j = 0; j < 81; j++) paintSdkCell(j);
+    setText(DOM.sdkHud, '已重置本题，重新推理吧！');
+  }
+
+  function checkSdkComplete() {
+    for (var i = 0; i < 81; i++) {
+      if (sdk.board[i] !== sdk.sol[i]) return;
+    }
+    sdk.won = true;
+    stats.sdk += 1;
+    saveStats();
+    saveSdk();
+    setText(DOM.sdkHud, '★ 恭喜数独通关！累计通关 ' + stats.sdk + ' 局！点上方难度开新题');
+  }
+
+  // ==========================================
+  // 3. 模块二：数织 / 逻辑绘图 (Nonogram 5×5 & 10×10)
+  // ==========================================
+  var NONO_KEY = 'kindle_play_v1_nono';
+  var NONO_5 = [
+    { name: '小红心', grid: ['01010','11111','11111','01110','00100'] },
+    { name: '小房屋', grid: ['00100','01110','11111','10101','11111'] },
+    { name: '沙漏',   grid: ['11111','01110','00100','01110','11111'] },
+    { name: '笑脸',   grid: ['01010','01010','00000','10001','01110'] },
+    { name: '皇冠',   grid: ['10101','11111','11111','10101','11111'] },
+    { name: '小树',   grid: ['00100','01110','11111','00100','01110'] },
+    { name: '钻石',   grid: ['00100','01110','11111','01110','00100'] },
+    { name: '箭头',   grid: ['00100','01110','10101','00100','00100'] },
+    { name: '音符',   grid: ['00111','00100','00100','11100','11100'] },
+    { name: '酒杯',   grid: ['11111','11111','01110','00100','01110'] }
+  ];
+  var NONO_10 = [
+    {
+      name: '热咖啡',
+      grid: [
+        '0010010000',
+        '0001001000',
+        '0111111100',
+        '0100000111',
+        '0100000101',
+        '0100000111',
+        '0111111100',
+        '0011111000',
+        '1111111110',
+        '0111111100'
+      ]
+    },
+    {
+      name: '小猫咪',
+      grid: [
+        '0100000010',
+        '0110000110',
+        '0111111110',
+        '0101111010',
+        '0111111110',
+        '1111001111',
+        '0111111110',
+        '0011111100',
+        '0010000100',
+        '0011001100'
+      ]
+    },
+    {
+      name: '小帆船',
+      grid: [
+        '0000100000',
+        '0001100000',
+        '0011100000',
+        '0111100000',
+        '1111100000',
+        '0000100000',
+        '1111111111',
+        '0111111110',
+        '0011111100',
+        '1010101010'
+      ]
+    },
+    {
+      name: '大爱心',
+      grid: [
+        '0000000000',
+        '0111001110',
+        '1111111111',
+        '1111111111',
+        '1111111111',
+        '0111111110',
+        '0011111100',
+        '0001111000',
+        '0000110000',
+        '0000000000'
+      ]
+    },
+    {
+      name: '小火箭',
+      grid: [
+        '0000110000',
+        '0001111000',
+        '0011001100',
+        '0011001100',
+        '0011111100',
+        '0111111110',
+        '1101111011',
+        '1001111001',
+        '0001001000',
+        '0010110100'
+      ]
+    },
+    {
+      name: '蘑菇屋',
+      grid: [
+        '0011111100',
+        '0110110110',
+        '1111111111',
+        '1011111101',
+        '1111111111',
+        '0011111100',
+        '0010000100',
+        '0010110100',
+        '0010110100',
+        '0111111110'
+      ]
+    },
+    {
+      name: '小钥匙',
+      grid: [
+        '0011100000',
+        '0110110000',
+        '1100011000',
+        '0110110000',
+        '0011111111',
+        '0000001011',
+        '0000001001',
+        '0000000000',
+        '0000000000',
+        '0000000000'
+      ]
+    },
+    {
+      name: '机器人',
+      grid: [
+        '0000110000',
+        '0011111100',
+        '0010110100',
+        '0011111100',
+        '0001111000',
+        '0111111110',
+        '1011001101',
+        '1011111101',
+        '0011001100',
+        '0111001110'
+      ]
+    }
+  ];
+
+  var nono = {
+    size: 5,
+    idx5: 0,
+    idx10: 0,
+    title: '小红心',
+    sol: [],      // 2D [r][c] 0/1
+    user: [],     // 2D [r][c] 0 empty, 1 fill, 2 mark X
+    rowClues: [],
+    colClues: [],
+    mode: 1,      // 1 fill, 2 mark
+    won: false,
+    cells: [],
+    rowEls: [],
+    colEls: []
+  };
+
+  function calcRuns(arr) {
+    var out = [];
+    var run = 0;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] === 1) {
+        run++;
+      } else if (run > 0) {
+        out.push(run);
+        run = 0;
+      }
+    }
+    if (run > 0) out.push(run);
+    if (out.length === 0) out.push(0);
+    return out;
+  }
+
+  function arraysEq(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  function loadNonogramFromStrings(size, title, strRows) {
+    nono.size = size;
+    nono.title = title;
+    nono.sol = [];
+    nono.user = [];
+    for (var r = 0; r < size; r++) {
+      var sRow = [];
+      var uRow = [];
+      for (var c = 0; c < size; c++) {
+        sRow.push(strRows[r].charAt(c) === '1' ? 1 : 0);
+        uRow.push(0);
+      }
+      nono.sol.push(sRow);
+      nono.user.push(uRow);
+    }
+    computeNonoClues();
+    nono.won = false;
+    updateNonoSizeBtns();
+    saveNono();
+    buildNonoDOM();
+    setText(DOM.nonoHud, '关卡：' + (size === 5 ? '5×5' : '10×10') + ' 隐藏图案（解开揭晓！）');
+  }
+
+  function computeNonoClues() {
+    var n = nono.size;
+    nono.rowClues = [];
+    nono.colClues = [];
+    for (var r = 0; r < n; r++) {
+      nono.rowClues.push(calcRuns(nono.sol[r]));
+    }
+    for (var c = 0; c < n; c++) {
+      var col = [];
+      for (var r2 = 0; r2 < n; r2++) col.push(nono.sol[r2][c]);
+      nono.colClues.push(calcRuns(col));
+    }
+  }
+
+  function generateRandomNonogram(size) {
+    var rows = [];
+    for (var r = 0; r < size; r++) {
+      var s = '';
+      var ones = 0;
+      for (var c = 0; c < size; c++) {
+        var v = (Math.random() < 0.56) ? '1' : '0';
+        if (v === '1') ones++;
+        s += v;
+      }
+      if (ones === 0) s = '0110' + s.slice(4);
+      rows.push(s);
+    }
+    loadNonogramFromStrings(size, '随机图案', rows);
+  }
+
+  function updateNonoSizeBtns() {
+    DOM.nono5.className = (nono.size === 5) ? 'small-btn active' : 'small-btn';
+    DOM.nono10.className = (nono.size === 10) ? 'small-btn active' : 'small-btn';
+  }
+
+  function saveNono() {
+    lsSet(NONO_KEY, {
+      size: nono.size,
+      idx5: nono.idx5,
+      idx10: nono.idx10,
+      title: nono.title,
+      sol: nono.sol,
+      user: nono.user,
+      won: nono.won
+    });
+  }
+
+  function initNonogram() {
+    var saved = lsGet(NONO_KEY);
+    if (saved && saved.sol && saved.user && saved.sol.length === saved.size && !saved.won) {
+      nono.size = saved.size;
+      nono.idx5 = saved.idx5 || 0;
+      nono.idx10 = saved.idx10 || 0;
+      nono.title = saved.title || '隐藏图案';
+      nono.sol = saved.sol;
+      nono.user = saved.user;
+      nono.won = false;
+      computeNonoClues();
+      updateNonoSizeBtns();
+      buildNonoDOM();
+      setText(DOM.nonoHud, '已恢复上次未完成的数织进度，继续推理吧！');
+    } else {
+      nono.idx5 = (saved && typeof saved.idx5 === 'number') ? saved.idx5 : 0;
+      nono.idx10 = (saved && typeof saved.idx10 === 'number') ? saved.idx10 : 0;
+      var p = NONO_5[nono.idx5 % NONO_5.length];
+      loadNonogramFromStrings(5, p.name, p.grid);
+    }
+  }
+
+  function nextNonogram() {
+    if (nono.size === 5) {
+      nono.idx5 = (nono.idx5 + 1) % NONO_5.length;
+      var p5 = NONO_5[nono.idx5];
+      loadNonogramFromStrings(5, p5.name, p5.grid);
+    } else {
+      nono.idx10 = (nono.idx10 + 1) % NONO_10.length;
+      var p10 = NONO_10[nono.idx10];
+      loadNonogramFromStrings(10, p10.name, p10.grid);
+    }
+  }
+
+  function switchNonoSize(sz) {
+    if (sz === 5) {
+      var p5 = NONO_5[nono.idx5 % NONO_5.length];
+      loadNonogramFromStrings(5, p5.name, p5.grid);
+    } else {
+      var p10 = NONO_10[nono.idx10 % NONO_10.length];
+      loadNonogramFromStrings(10, p10.name, p10.grid);
+    }
+  }
+
+  function paintNonoCell(r, c) {
+    var td = nono.cells[r][c];
+    if (!td) return;
+    var v = nono.user[r][c];
+    var cls = 'nono-cell';
+    if (nono.size === 10 && c === 4) cls += ' nono-b-right';
+    if (nono.size === 10 && r === 4) cls += ' nono-b-bottom';
+    if (v === 1) cls += ' fill';
+    else if (v === 2) cls += ' mark';
+
+    if (td.className !== cls) td.className = cls;
+    var ch = (v === 2) ? '×' : '';
+    if (td.textContent !== ch) td.textContent = ch;
+  }
+
+  function updateNonoClueState(r, c) {
+    var n = nono.size;
+    var rowVals = [];
+    for (var x = 0; x < n; x++) rowVals.push(nono.user[r][x] === 1 ? 1 : 0);
+    var rDone = arraysEq(calcRuns(rowVals), nono.rowClues[r]);
+    var rCls = rDone ? 'nono-row-clue nono-clue-done' : 'nono-row-clue';
+    if (nono.rowEls[r].className !== rCls) nono.rowEls[r].className = rCls;
+
+    var colVals = [];
+    for (var y = 0; y < n; y++) colVals.push(nono.user[y][c] === 1 ? 1 : 0);
+    var cDone = arraysEq(calcRuns(colVals), nono.colClues[c]);
+    var cCls = cDone ? 'nono-col-clue nono-clue-done' : 'nono-col-clue';
+    if (nono.colEls[c].className !== cCls) nono.colEls[c].className = cCls;
+  }
+
+  function buildNonoDOM() {
+    var n = nono.size;
+    var clueRatio = (n === 5) ? 2.2 : 3.2;
+    var maxBoard = Math.floor(Math.min(layout.appW * 0.94, layout.panelH * 0.62));
+    var cellPx = Math.max(20, Math.floor(maxBoard / (n + clueRatio)));
+    var clueFont = Math.max(11, Math.floor(cellPx * (n === 5 ? 0.36 : 0.44)));
+    var xFont = Math.max(12, Math.floor(cellPx * 0.6));
+
+    var table = document.createElement('table');
+    table.className = 'nono-table';
+    nono.cells = [];
+    nono.rowEls = [];
+    nono.colEls = [];
+
+    // 顶行：列提示
+    var topTr = document.createElement('tr');
+    var corner = document.createElement('td');
+    corner.className = 'nono-corner';
+    corner.style.fontSize = clueFont + 'px';
+    corner.textContent = n + '×' + n;
+    topTr.appendChild(corner);
+
+    for (var c = 0; c < n; c++) {
+      var ctd = document.createElement('td');
+      ctd.className = 'nono-col-clue';
+      ctd.style.width = cellPx + 'px';
+      ctd.style.fontSize = clueFont + 'px';
+      ctd.innerHTML = nono.colClues[c].join('<br>');
+      topTr.appendChild(ctd);
+      nono.colEls.push(ctd);
+    }
+    table.appendChild(topTr);
+
+    // 棋盘行
+    for (var r = 0; r < n; r++) {
+      var tr = document.createElement('tr');
+      var rtd = document.createElement('td');
+      rtd.className = 'nono-row-clue';
+      rtd.style.height = cellPx + 'px';
+      rtd.style.fontSize = clueFont + 'px';
+      rtd.textContent = nono.rowClues[r].join(' ');
+      tr.appendChild(rtd);
+      nono.rowEls.push(rtd);
+
+      var rowCells = [];
+      for (var c2 = 0; c2 < n; c2++) {
+        var td = document.createElement('td');
+        td.style.width = cellPx + 'px';
+        td.style.height = cellPx + 'px';
+        td.style.fontSize = xFont + 'px';
+        td.setAttribute('data-act', 'nonoTap');
+        td.setAttribute('data-arg', r + ',' + c2);
+        tr.appendChild(td);
+        rowCells.push(td);
+      }
+      nono.cells.push(rowCells);
+      table.appendChild(tr);
+    }
+
+    DOM.nonoBoard.innerHTML = '';
+    DOM.nonoBoard.appendChild(table);
+
+    for (var pr = 0; pr < n; pr++) {
+      for (var pc = 0; pc < n; pc++) {
+        paintNonoCell(pr, pc);
+      }
+      updateNonoClueState(pr, pr % n);
+    }
+    for (var pc2 = 0; pc2 < n; pc2++) updateNonoClueState(0, pc2);
+  }
+
+  function tapNonoCell(r, c) {
+    if (nono.won) return;
+    var cur = nono.user[r][c];
+    nono.user[r][c] = (cur === nono.mode) ? 0 : nono.mode;
+    paintNonoCell(r, c);
+    updateNonoClueState(r, c);
+    saveNono();
+    checkNonoWin();
+  }
+
+  function checkNonoWin() {
+    var n = nono.size;
+    for (var r = 0; r < n; r++) {
+      var rv = [];
+      for (var c = 0; c < n; c++) rv.push(nono.user[r][c] === 1 ? 1 : 0);
+      if (!arraysEq(calcRuns(rv), nono.rowClues[r])) return;
+    }
+    for (var c2 = 0; c2 < n; c2++) {
+      var cv = [];
+      for (var r2 = 0; r2 < n; r2++) cv.push(nono.user[r2][c2] === 1 ? 1 : 0);
+      if (!arraysEq(calcRuns(cv), nono.colClues[c2])) return;
+    }
+    nono.won = true;
+    stats.nono += 1;
+    saveStats();
+    saveNono();
+    setText(DOM.nonoHud, '★ 解开啦！图案是【' + nono.title + '】！点“下一关”继续！');
+  }
+
+  function setNonoMode(m) {
+    nono.mode = m;
+    DOM.nonoModeFill.className = (m === 1) ? 'mode-big-btn active' : 'mode-big-btn';
+    DOM.nonoModeMark.className = (m === 2) ? 'mode-big-btn active' : 'mode-big-btn';
+  }
+
+  function resetNonoBoard() {
+    var n = nono.size;
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        nono.user[r][c] = 0;
+        paintNonoCell(r, c);
+      }
+      updateNonoClueState(r, 0);
+    }
+    for (var c2 = 0; c2 < n; c2++) updateNonoClueState(0, c2);
+    nono.won = false;
+    saveNono();
+    setText(DOM.nonoHud, '已清空，重新开始推理！');
+  }
+
+  // ==========================================
+  // 4. 模块三：扫雷（首击必安全 + 插旗 + 点数字自动扫周围）
+  // ==========================================
+  var mine = {
+    size: 8,
+    total: 10,
+    placed: false,
+    over: false,
+    won: false,
+    mode: 'dig',  // 'dig' or 'flag'
+    bombs: [],    // 2D bool
+    nums: [],     // 2D 0..8
+    state: [],    // 2D 0 closed, 1 open, 2 flag
+    flags: 0,
+    opened: 0,
+    cells: []
+  };
+
+  function initMines(sz) {
+    mine.size = sz || mine.size || 8;
+    mine.total = (mine.size === 8) ? 10 : 16;
+    mine.placed = false;
+    mine.over = false;
+    mine.won = false;
+    mine.flags = 0;
+    mine.opened = 0;
+    mine.bombs = [];
+    mine.nums = [];
+    mine.state = [];
+
+    for (var r = 0; r < mine.size; r++) {
+      var bRow = [], nRow = [], sRow = [];
+      for (var c = 0; c < mine.size; c++) {
+        bRow.push(false);
+        nRow.push(0);
+        sRow.push(0);
+      }
+      mine.bombs.push(bRow);
+      mine.nums.push(nRow);
+      mine.state.push(sRow);
+    }
+
+    DOM.mine8.className = (mine.size === 8) ? 'small-btn active' : 'small-btn';
+    DOM.mine10.className = (mine.size === 10) ? 'small-btn active' : 'small-btn';
+    updateMineHud('首击必安全；点已开数字可自动扫周围');
+    buildMineDOM();
+  }
+
+  function updateMineHud(extra) {
+    var left = mine.total - mine.flags;
+    setText(DOM.mineHud, '剩余地雷：' + left + (extra ? ' ｜ ' + extra : ''));
+  }
+
+  function placeMinesSafe(safeR, safeC) {
+    var n = mine.size;
+    var pool = [];
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+        pool.push([r, c]);
+      }
+    }
+    shuffle(pool);
+    for (var i = 0; i < mine.total && i < pool.length; i++) {
+      mine.bombs[pool[i][0]][pool[i][1]] = true;
+    }
+    for (var r2 = 0; r2 < n; r2++) {
+      for (var c2 = 0; c2 < n; c2++) {
+        if (mine.bombs[r2][c2]) continue;
+        var cnt = 0;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            var nr = r2 + dr, nc = c2 + dc;
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && mine.bombs[nr][nc]) cnt++;
+          }
+        }
+        mine.nums[r2][c2] = cnt;
+      }
+    }
+    mine.placed = true;
+  }
+
+  function paintMineCell(r, c, isBoom) {
+    var td = mine.cells[r][c];
+    if (!td) return;
+    var st = mine.state[r][c];
+    var cls = 'mine-cell closed';
+    var ch = '';
+    if (isBoom) {
+      cls = 'mine-cell boom';
+      ch = '✹';
+    } else if (st === 2) {
+      cls = 'mine-cell flag';
+      ch = '⚑';
+    } else if (st === 1) {
+      cls = 'mine-cell open';
+      if (mine.bombs[r][c]) {
+        ch = '✹';
+      } else {
+        ch = (mine.nums[r][c] > 0) ? ('' + mine.nums[r][c]) : '';
+      }
+    }
+    if (td.className !== cls) td.className = cls;
+    if (td.textContent !== ch) td.textContent = ch;
+  }
+
+  function buildMineDOM() {
+    var n = mine.size;
+    var maxBoard = Math.floor(Math.min(layout.appW * 0.92, layout.panelH * 0.62));
+    var cellPx = Math.max(24, Math.floor(maxBoard / n));
+    var fSize = Math.max(14, Math.floor(cellPx * 0.56));
+
+    var table = document.createElement('table');
+    table.className = 'mine-table';
+    mine.cells = [];
+
+    for (var r = 0; r < n; r++) {
+      var tr = document.createElement('tr');
+      var rowEls = [];
+      for (var c = 0; c < n; c++) {
+        var td = document.createElement('td');
+        td.style.width = cellPx + 'px';
+        td.style.height = cellPx + 'px';
+        td.style.fontSize = fSize + 'px';
+        td.setAttribute('data-act', 'mineTap');
+        td.setAttribute('data-arg', r + ',' + c);
+        tr.appendChild(td);
+        rowEls.push(td);
+      }
+      mine.cells.push(rowEls);
+      table.appendChild(tr);
+    }
+
+    DOM.mineBoard.innerHTML = '';
+    DOM.mineBoard.appendChild(table);
+    for (var pr = 0; pr < n; pr++) {
+      for (var pc = 0; pc < n; pc++) paintMineCell(pr, pc, false);
+    }
+  }
+
+  function revealMineFlood(sr, sc) {
+    var n = mine.size;
+    var q = [[sr, sc]];
+    while (q.length > 0) {
+      var cur = q.shift();
+      var r = cur[0], c = cur[1];
+      if (mine.state[r][c] !== 0) continue;
+      mine.state[r][c] = 1;
+      mine.opened += 1;
+      paintMineCell(r, c, false);
+      if (mine.nums[r][c] === 0) {
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            var nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && mine.state[nr][nc] === 0 && !mine.bombs[nr][nc]) {
+              q.push([nr, nc]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function revealAllMines(boomR, boomC) {
+    var n = mine.size;
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (mine.bombs[r][c]) {
+          mine.state[r][c] = 1;
+          paintMineCell(r, c, (r === boomR && c === boomC));
+        }
+      }
+    }
+  }
+
+  function checkMineWin() {
+    var safeTotal = mine.size * mine.size - mine.total;
+    if (mine.opened >= safeTotal) {
+      mine.over = true;
+      mine.won = true;
+      stats.mine += 1;
+      saveStats();
+      updateMineHud('★ 排雷大成功！累计通关 ' + stats.mine + ' 局！');
+    }
+  }
+
+  function chordMineCell(r, c) {
+    var need = mine.nums[r][c];
+    if (need <= 0) return;
+    var n = mine.size;
+    var flagCnt = 0;
+    var neighbors = [];
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        var nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < n && nc >= 0 && nc < n) {
+          if (mine.state[nr][nc] === 2) flagCnt++;
+          else if (mine.state[nr][nc] === 0) neighbors.push([nr, nc]);
+        }
+      }
+    }
+    if (flagCnt !== need || neighbors.length === 0) return;
+    for (var i = 0; i < neighbors.length; i++) {
+      var tr = neighbors[i][0], tc = neighbors[i][1];
+      if (mine.bombs[tr][tc]) {
+        mine.over = true;
+        revealAllMines(tr, tc);
+        updateMineHud('踩到地雷啦！点“重开本档”再来一局');
+        return;
+      }
+      revealMineFlood(tr, tc);
+    }
+    checkMineWin();
+  }
+
+  function tapMineCell(r, c) {
+    if (mine.over) return;
+    var st = mine.state[r][c];
+
+    // 点击已翻开的数字格 -> 周围旗数匹配时自动扫开
+    if (st === 1) {
+      chordMineCell(r, c);
+      return;
+    }
+
+    if (mine.mode === 'flag') {
+      if (st === 0) {
+        mine.state[r][c] = 2;
+        mine.flags += 1;
+      } else if (st === 2) {
+        mine.state[r][c] = 0;
+        mine.flags -= 1;
+      }
+      paintMineCell(r, c, false);
+      updateMineHud('');
+      return;
+    }
+
+    // 挖开模式
+    if (st === 2) return;
+    if (!mine.placed) placeMinesSafe(r, c);
+
+    if (mine.bombs[r][c]) {
+      mine.over = true;
+      revealAllMines(r, c);
+      updateMineHud('踩到地雷啦！点“重开本档”再来一局');
+      return;
+    }
+
+    revealMineFlood(r, c);
+    updateMineHud('');
+    checkMineWin();
+  }
+
+  function setMineMode(m) {
+    mine.mode = m;
+    DOM.mineModeDig.className = (m === 'dig') ? 'mode-big-btn active' : 'mode-big-btn';
+    DOM.mineModeFlag.className = (m === 'flag') ? 'mode-big-btn active' : 'mode-big-btn';
+  }
+
+  // ==========================================
+  // 5. 模块四：2048（纯墨水屏高对比 + 撤销 + 自动存档）
+  // ==========================================
+  var G2048_KEY = 'kindle_play_v1_2048';
+  var g2048 = {
+    grid: [],
+    score: 0,
+    prevGrid: null,
+    prevScore: 0,
+    won2048: false,
+    over: false,
+    cells: []
+  };
+
+  function cloneGrid4(g) {
+    var out = [];
+    for (var r = 0; r < 4; r++) out.push(g[r].slice(0));
+    return out;
+  }
+
+  function spawn2048() {
+    var empties = [];
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        if (g2048.grid[r][c] === 0) empties.push([r, c]);
+      }
+    }
+    if (empties.length === 0) return;
+    var p = empties[Math.floor(Math.random() * empties.length)];
+    g2048.grid[p[0]][p[1]] = (Math.random() < 0.9) ? 2 : 4;
+  }
+
+  function new2048() {
+    g2048.grid = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    g2048.score = 0;
+    g2048.prevGrid = null;
+    g2048.prevScore = 0;
+    g2048.won2048 = false;
+    g2048.over = false;
+    spawn2048();
+    spawn2048();
+    save2048();
+    paintAll2048();
+    update2048Hud('');
+  }
+
+  function save2048() {
+    lsSet(G2048_KEY, {
+      grid: g2048.grid,
+      score: g2048.score,
+      won2048: g2048.won2048
+    });
+  }
+
+  function init2048() {
+    build2048DOM();
+    var saved = lsGet(G2048_KEY);
+    if (saved && saved.grid && saved.grid.length === 4) {
+      g2048.grid = saved.grid;
+      g2048.score = saved.score || 0;
+      g2048.won2048 = !!saved.won2048;
+      g2048.prevGrid = null;
+      g2048.over = !canMove2048();
+      paintAll2048();
+      update2048Hud(g2048.over ? '棋盘已满，点“新局”再来！' : '已恢复上次进度');
+    } else {
+      new2048();
+    }
+  }
+
+  function build2048DOM() {
+    var maxBoard = Math.floor(Math.min(layout.appW * 0.86, layout.panelH * 0.48));
+    var cellPx = Math.max(44, Math.floor((maxBoard - 36) / 4));
+    g2048.cellPx = cellPx;
+
+    var table = document.createElement('table');
+    table.className = 'g2048-table';
+    g2048.cells = [];
+
+    for (var r = 0; r < 4; r++) {
+      var tr = document.createElement('tr');
+      var rowEls = [];
+      for (var c = 0; c < 4; c++) {
+        var td = document.createElement('td');
+        td.style.width = cellPx + 'px';
+        td.style.height = cellPx + 'px';
+        tr.appendChild(td);
+        rowEls.push(td);
+      }
+      g2048.cells.push(rowEls);
+      table.appendChild(tr);
+    }
+    DOM.g2048Board.innerHTML = '';
+    DOM.g2048Board.appendChild(table);
+  }
+
+  function paintAll2048() {
+    var px = g2048.cellPx || 72;
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        var v = g2048.grid[r][c];
+        var td = g2048.cells[r][c];
+        if (!td || td._v === v) continue;
+        td._v = v;
+        var cls = 'g2048-cell ';
+        if (v === 0) cls += 'v0';
+        else if (v <= 4) cls += 'v-low';
+        else if (v <= 32) cls += 'v-mid';
+        else if (v <= 256) cls += 'v-high';
+        else cls += 'v-top';
+
+        var scale = (v >= 1000) ? 0.32 : (v >= 100 ? 0.40 : 0.48);
+        td.className = cls;
+        td.style.fontSize = Math.max(14, Math.floor(px * scale)) + 'px';
+        td.textContent = (v > 0) ? ('' + v) : '';
+      }
+    }
+  }
+
+  function update2048Hud(note) {
+    setText(DOM.g2048Hud, '分数：' + g2048.score + ' ｜ 最高：' + stats.best2048 + (note ? ' ｜ ' + note : ''));
+  }
+
+  function slideLine(line) {
+    var arr = [];
+    var i;
+    for (i = 0; i < 4; i++) {
+      if (line[i] !== 0) arr.push(line[i]);
+    }
+    var gained = 0;
+    var out = [];
+    i = 0;
+    while (i < arr.length) {
+      if (i + 1 < arr.length && arr[i] === arr[i + 1]) {
+        var m = arr[i] * 2;
+        out.push(m);
+        gained += m;
+        i += 2;
+      } else {
+        out.push(arr[i]);
+        i += 1;
+      }
+    }
+    while (out.length < 4) out.push(0);
+    return { line: out, gained: gained };
+  }
+
+  function canMove2048() {
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        var v = g2048.grid[r][c];
+        if (v === 0) return true;
+        if (c + 1 < 4 && g2048.grid[r][c + 1] === v) return true;
+        if (r + 1 < 4 && g2048.grid[r + 1][c] === v) return true;
+      }
+    }
+    return false;
+  }
+
+  function move2048(dir) {
+    if (g2048.over) return;
+    var snap = cloneGrid4(g2048.grid);
+    var snapScore = g2048.score;
+    var moved = false;
+    var totalGain = 0;
+    var r, c, line, res;
+
+    for (var i = 0; i < 4; i++) {
+      line = [];
+      for (var j = 0; j < 4; j++) {
+        if (dir === 'left') line.push(g2048.grid[i][j]);
+        else if (dir === 'right') line.push(g2048.grid[i][3 - j]);
+        else if (dir === 'up') line.push(g2048.grid[j][i]);
+        else if (dir === 'down') line.push(g2048.grid[3 - j][i]);
+      }
+      res = slideLine(line);
+      totalGain += res.gained;
+      for (var k = 0; k < 4; k++) {
+        var oldV;
+        if (dir === 'left') { oldV = g2048.grid[i][k]; g2048.grid[i][k] = res.line[k]; }
+        else if (dir === 'right') { oldV = g2048.grid[i][3 - k]; g2048.grid[i][3 - k] = res.line[k]; }
+        else if (dir === 'up') { oldV = g2048.grid[k][i]; g2048.grid[k][i] = res.line[k]; }
+        else if (dir === 'down') { oldV = g2048.grid[3 - k][i]; g2048.grid[3 - k][i] = res.line[k]; }
+        if (oldV !== res.line[k]) moved = true;
+      }
+    }
+
+    if (!moved) return;
+    g2048.prevGrid = snap;
+    g2048.prevScore = snapScore;
+    g2048.score += totalGain;
+    spawn2048();
+
+    if (g2048.score > stats.best2048) {
+      stats.best2048 = g2048.score;
+      saveStats();
+    }
+
+    var msg = '';
+    if (!g2048.won2048) {
+      for (r = 0; r < 4; r++) {
+        for (c = 0; c < 4; c++) {
+          if (g2048.grid[r][c] >= 2048) {
+            g2048.won2048 = true;
+            msg = '★ 合成 2048！可继续挑战更高分！';
+          }
+        }
+      }
+    }
+
+    if (!canMove2048()) {
+      g2048.over = true;
+      msg = '棋盘已满，可点“撤销一步”或“新局”';
+    }
+
+    save2048();
+    paintAll2048();
+    update2048Hud(msg);
+  }
+
+  function undo2048() {
+    if (!g2048.prevGrid) return;
+    g2048.grid = g2048.prevGrid;
+    g2048.score = g2048.prevScore;
+    g2048.prevGrid = null;
+    g2048.over = false;
+    save2048();
+    paintAll2048();
+    update2048Hud('已撤销一步');
+  }
+
+  // ==========================================
+  // 6. 统一极速触控委托（消除老 Kindle 300ms 延迟）
+  // ==========================================
+  function findActTarget(el) {
+    while (el && el !== document && el !== document.body) {
+      if (el.getAttribute && el.getAttribute('data-act')) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  function dispatchAction(act, arg) {
+    if (act === 'tab') switchTab(arg);
+    else if (act === 'sdkNew') newSudoku(arg);
+    else if (act === 'sdkSel') selectSdkCell(parseInt(arg, 10));
+    else if (act === 'sdkNum') inputSdkNumber(parseInt(arg, 10));
+    else if (act === 'sdkClear') clearSdkCell();
+    else if (act === 'sdkNote') toggleSdkNote();
+    else if (act === 'sdkUndo') undoSdk();
+    else if (act === 'sdkCheck') checkSdkErrors();
+    else if (act === 'sdkHint') hintSdk();
+    else if (act === 'sdkRestart') restartSdk();
+    else if (act === 'nonoSize') switchNonoSize(parseInt(arg, 10));
+    else if (act === 'nonoNext') nextNonogram();
+    else if (act === 'nonoRand') generateRandomNonogram(nono.size);
+    else if (act === 'nonoReset') resetNonoBoard();
+    else if (act === 'nonoMode') setNonoMode(parseInt(arg, 10));
+    else if (act === 'nonoTap') {
+      var np = arg.split(',');
+      tapNonoCell(parseInt(np[0], 10), parseInt(np[1], 10));
+    }
+    else if (act === 'mineNew') initMines(parseInt(arg, 10));
+    else if (act === 'mineReset') initMines(mine.size);
+    else if (act === 'mineMode') setMineMode(arg);
+    else if (act === 'mineTap') {
+      var mp = arg.split(',');
+      tapMineCell(parseInt(mp[0], 10), parseInt(mp[1], 10));
+    }
+    else if (act === 'g2048New') new2048();
+    else if (act === 'g2048Undo') undo2048();
+    else if (act === 'g2048Move') move2048(arg);
+  }
+
+  var lastTouchTs = 0;
+  function onTouchStart(e) {
+    var target = findActTarget(e.target || e.srcElement);
+    if (!target) return;
+    if (e.preventDefault) e.preventDefault();
+    lastTouchTs = +new Date();
+    dispatchAction(target.getAttribute('data-act'), target.getAttribute('data-arg'));
+  }
+
+  function onClick(e) {
+    if ((+new Date() - lastTouchTs) < 600) return;
+    var target = findActTarget(e.target || e.srcElement);
+    if (!target) return;
+    dispatchAction(target.getAttribute('data-act'), target.getAttribute('data-arg'));
+  }
+
+  if (document.addEventListener) {
+    document.addEventListener('touchstart', onTouchStart, false);
+    document.addEventListener('click', onClick, false);
+  } else {
+    document.onclick = onClick;
+  }
+
+  var resizeTimer = null;
+  window.onresize = function() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      computeLayout();
+      if (inited.sdk) buildSudokuDOM();
+      if (inited.nono) buildNonoDOM();
+      if (inited.mine) buildMineDOM();
+      if (inited.g2048) { build2048DOM(); paintAll2048(); }
+    }, 200);
+  };
+
+  // ==========================================
+  // 7. 启动：仅初始化当前首屏模块
+  // ==========================================
+  loadStats();
+  computeLayout();
+  inited.sdk = true;
+  initSudoku();
+})();
+</script>
+</body>
+</html>
